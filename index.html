@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>經濟學題庫刷題系統｜96題完整核對版</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">經</div>
+        <div class="brand-text">
+          <h1>經濟學刷題系統</h1>
+          <p class="brand-sub" id="headerStats">已作答 0 / 96 · 正確率 —</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="icon-btn" id="themeToggle" title="切換深色／淺色模式" aria-label="切換主題">
+          <span id="themeIcon">🌙</span>
+        </button>
+        <button class="icon-btn" id="resetBtn" title="重置所有作答紀錄" aria-label="重置紀錄">
+          ↺
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="mode-nav" aria-label="學習模式">
+      <button class="nav-tab active" data-mode="practice">
+        <span class="tab-label">循序刷題</span>
+      </button>
+      <button class="nav-tab" data-mode="exam">
+        <span class="tab-label">模擬測驗</span>
+      </button>
+      <button class="nav-tab" data-mode="wrong">
+        <span class="tab-label">錯題本</span>
+        <span class="badge badge-danger" id="wrongCountBadge">0</span>
+      </button>
+      <button class="nav-tab" data-mode="bookmark">
+        <span class="tab-label">收藏題</span>
+        <span class="badge badge-amber" id="bookmarkCountBadge">0</span>
+      </button>
+      <button class="nav-tab" data-mode="browse">
+        <span class="tab-label">題庫速覽</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- ==================== PRACTICE / WRONG / BOOKMARK VIEW ==================== -->
+    <section id="practiceView" class="view active">
+      <!-- Filter & Controls Bar -->
+      <div class="control-bar card">
+        <div class="control-row">
+          <div class="topic-select-wrap">
+            <label for="topicFilter" class="sr-only">篩選主題</label>
+            <select id="topicFilter" class="select-input"></select>
+          </div>
+
+          <div class="toggles-group">
+            <label class="toggle-chip" title="原題庫有 13 題重複，開啟後精簡為 83 題不重複題目">
+              <input type="checkbox" id="dedupToggle" />
+              <span>去除重複題 (83)</span>
+            </label>
+            <label class="toggle-chip" id="unansweredWrap">
+              <input type="checkbox" id="unansweredToggle" />
+              <span>只看未作答</span>
+            </label>
+            <label class="toggle-chip" id="shuffleWrap">
+              <input type="checkbox" id="shuffleToggle" />
+              <span>隨機出題</span>
+            </label>
+            <label class="toggle-chip" id="autoNextWrap" title="答對後自動跳至下一題">
+              <input type="checkbox" id="autoNextToggle" />
+              <span>答對自動下一題</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="progress-row">
+          <div class="progress-bar-track">
+            <div class="progress-bar-fill" id="practiceProgressFill"></div>
+          </div>
+          <span class="progress-label" id="practiceProgressText">0 / 0</span>
+        </div>
+      </div>
+
+      <!-- Empty State -->
+      <div id="practiceEmpty" class="empty-state card hidden">
+        <div class="empty-icon" id="emptyIcon">🎉</div>
+        <h2 id="emptyTitle">目前沒有題目</h2>
+        <p id="emptyDesc">請切換篩選條件或回到循序刷題模式。</p>
+        <button class="btn btn-primary" id="emptyActionBtn">回到全部題目</button>
+      </div>
+
+      <!-- Question Card -->
+      <article id="questionCard" class="question-card card">
+        <div class="q-meta">
+          <div class="q-meta-left">
+            <span class="q-number" id="qNumber">第 1 題</span>
+            <span class="q-topic" id="qTopic">主題</span>
+            <span class="q-dup hidden" id="qDup">重複題</span>
+          </div>
+          <div class="q-meta-right">
+            <button class="bookmark-btn" id="bookmarkBtn" title="收藏此題 (快捷鍵 S)">
+              <span id="bookmarkIcon">☆</span>
+              <span class="btn-text-sm">收藏</span>
+            </button>
+          </div>
+        </div>
+
+        <h2 class="q-stem" id="qStem">題目載入中...</h2>
+
+        <div class="options-list" id="optionsList" role="radiogroup" aria-label="選項"></div>
+
+        <!-- Instant Feedback & Explanation -->
+        <div id="explanationBox" class="explanation-box hidden">
+          <div class="exp-header">
+            <span class="exp-status" id="expStatus"></span>
+            <button class="btn-link hidden" id="removeWrongBtn">已學會，移出錯題本</button>
+          </div>
+          <p class="exp-note hidden" id="expNote"></p>
+          <p class="exp-text" id="expText"></p>
+        </div>
+
+        <!-- Card Footer Navigation -->
+        <div class="q-footer">
+          <button class="btn btn-secondary" id="prevBtn">← 上一題</button>
+          <button class="btn btn-ghost" id="openMapBtn">題號一覽</button>
+          <button class="btn btn-primary" id="nextBtn">下一題 →</button>
+        </div>
+
+        <div class="keyboard-hints">
+          <span>快捷鍵：</span>
+          <kbd>A</kbd>–<kbd>D</kbd> 或 <kbd>1</kbd>–<kbd>4</kbd> 作答
+          <span class="dot">·</span>
+          <kbd>←</kbd> <kbd>→</kbd> 切題
+          <span class="dot">·</span>
+          <kbd>S</kbd> 收藏
+          <span class="dot">·</span>
+          <kbd>R</kbd> 重做本題
+        </div>
+      </article>
+    </section>
+
+    <!-- ==================== MOCK EXAM VIEW ==================== -->
+    <section id="examView" class="view hidden">
+      <!-- Setup Panel -->
+      <div id="examSetup" class="card exam-setup">
+        <div class="section-head">
+          <h2>模擬測驗設定</h2>
+          <p>模擬正式考場環境，作答完畢一次計分並產出各主題弱點分析。</p>
+        </div>
+
+        <div class="setup-grid">
+          <div class="setup-field">
+            <label for="examCount">測驗題數</label>
+            <div class="pill-group" id="examCountGroup">
+              <button type="button" class="pill-btn" data-val="20">20 題</button>
+              <button type="button" class="pill-btn active" data-val="30">30 題</button>
+              <button type="button" class="pill-btn" data-val="50">50 題</button>
+              <button type="button" class="pill-btn" data-val="999">全部題目</button>
+            </div>
+          </div>
+
+          <div class="setup-field">
+            <label for="examTopic">出題範圍</label>
+            <select id="examTopic" class="select-input"></select>
+          </div>
+
+          <div class="setup-field">
+            <label>進階設定</label>
+            <div class="toggles-group">
+              <label class="toggle-chip">
+                <input type="checkbox" id="examDedup" checked />
+                <span>去除重複題（推薦）</span>
+              </label>
+              <label class="toggle-chip">
+                <input type="checkbox" id="examShuffleOpts" />
+                <span>隨機打亂選項順序</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="setup-actions">
+          <button class="btn btn-primary btn-lg" id="startExamBtn">開始模擬測驗</button>
+        </div>
+      </div>
+
+      <!-- Active Exam Panel -->
+      <div id="examActive" class="hidden">
+        <div class="card exam-topbar">
+          <div class="exam-timer-wrap">
+            <span class="timer-label">已用時間</span>
+            <strong class="timer-value" id="examTimer">00:00</strong>
+          </div>
+          <div class="exam-progress-info">
+            <span>作答進度：<strong id="examAnsweredCount">0 / 30</strong></span>
+          </div>
+          <div class="exam-actions-top">
+            <button class="btn btn-ghost btn-sm" id="examMapBtn">答題卡</button>
+            <button class="btn btn-danger btn-sm" id="submitExamBtn">交卷計分</button>
+          </div>
+        </div>
+
+        <article class="question-card card">
+          <div class="q-meta">
+            <div class="q-meta-left">
+              <span class="q-number" id="examQIndex">第 1 / 30 題</span>
+              <span class="q-topic" id="examQTopic">主題</span>
+              <span class="q-orig-id" id="examOrigId">原題 #1</span>
+            </div>
+            <button class="bookmark-btn" id="examFlagBtn">
+              <span id="examFlagIcon">⚑</span>
+              <span class="btn-text-sm">標記待查</span>
+            </button>
+          </div>
+
+          <h2 class="q-stem" id="examQStem">題目載入中...</h2>
+          <div class="options-list" id="examOptionsList"></div>
+
+          <div class="q-footer">
+            <button class="btn btn-secondary" id="examPrevBtn">← 上一題</button>
+            <button class="btn btn-ghost" id="examQuitBtn">放棄測驗</button>
+            <button class="btn btn-primary" id="examNextBtn">下一題 →</button>
+          </div>
+        </article>
+      </div>
+
+      <!-- Exam Results Panel -->
+      <div id="examResult" class="hidden">
+        <div class="card result-hero">
+          <div class="score-ring" id="scoreRing">
+            <div class="score-value" id="resultScore">0</div>
+            <div class="score-unit">分</div>
+          </div>
+          <div class="result-summary">
+            <h2 id="resultHeadline">測驗完成！</h2>
+            <div class="result-stats-grid">
+              <div class="stat-box">
+                <span class="stat-label">答對題數</span>
+                <strong class="stat-num text-success" id="resCorrect">0</strong>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">答錯／未答</span>
+                <strong class="stat-num text-danger" id="resWrong">0</strong>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">總題數</span>
+                <strong class="stat-num" id="resTotal">0</strong>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">作答耗時</span>
+                <strong class="stat-num" id="resTime">00:00</strong>
+              </div>
+            </div>
+            <div class="result-btns">
+              <button class="btn btn-primary" id="retakeExamBtn">再考一次</button>
+              <button class="btn btn-secondary" id="goWrongAfterExamBtn">前往錯題本複習</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card topic-breakdown">
+          <h3>各主題掌握度分析</h3>
+          <div id="topicBreakdownList" class="breakdown-list"></div>
+        </div>
+
+        <div class="card review-section">
+          <div class="review-head">
+            <h3>試卷逐題檢討</h3>
+            <div class="pill-group">
+              <button class="pill-btn active" data-review-filter="all">全部題目</button>
+              <button class="pill-btn" data-review-filter="wrong">只看錯題</button>
+            </div>
+          </div>
+          <div id="examReviewList" class="browse-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== BROWSE / SEARCH VIEW ==================== -->
+    <section id="browseView" class="view hidden">
+      <div class="card control-bar">
+        <div class="control-row">
+          <div class="search-wrap">
+            <input
+              type="search"
+              id="browseSearch"
+              class="text-input"
+              placeholder="搜尋題號、關鍵字（例：M1B、失業、費雪、GNP、配額...）"
+            />
+          </div>
+          <select id="browseTopic" class="select-input"></select>
+        </div>
+
+        <div class="control-row browse-subrow">
+          <div class="toggles-group">
+            <label class="toggle-chip">
+              <input type="checkbox" id="browseDedup" />
+              <span>去除重複題 (83)</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="browseShowAns" checked />
+              <span>顯示答案與詳解</span>
+            </label>
+          </div>
+          <span class="browse-count" id="browseCount">共 96 題</span>
+        </div>
+      </div>
+
+      <div id="browseList" class="browse-list"></div>
+    </section>
+  </main>
+
+  <!-- Question Navigator Modal -->
+  <div id="mapModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="mapModalTitle">
+    <div class="modal-backdrop" id="mapBackdrop"></div>
+    <div class="modal-dialog card">
+      <div class="modal-header">
+        <h3 id="mapModalTitle">題號一覽</h3>
+        <button class="icon-btn" id="closeMapBtn" aria-label="關閉">✕</button>
+      </div>
+      <div class="map-legend" id="mapLegend">
+        <span><i class="swatch swatch-correct"></i>答對</span>
+        <span><i class="swatch swatch-wrong"></i>答錯</span>
+        <span><i class="swatch swatch-current"></i>目前</span>
+        <span><i class="swatch swatch-unanswered"></i>未作答</span>
+      </div>
+      <div class="map-grid" id="mapGrid"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <footer class="site-footer">
+    <p>經濟學題庫 96 題（83 題不重複精選）· 進度自動儲存在本機瀏覽器</p>
+  </footer>
+
+  <script src="questions.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
